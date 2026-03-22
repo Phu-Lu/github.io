@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TASKMASTER">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>TASKMASTER</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f5f5f0; --surface:#fff; --surface2:#f9f9f7;
+    --border:#e5e5e0; --border2:#d0d0c8;
+    --text:#1a1a1a; --muted:#888880;
+    --high:#dc2626; --high-bg:#fef2f2; --high-bd:#fecaca;
+    --med:#d97706;  --med-bg:#fffbeb;  --med-bd:#fde68a;
+    --low:#2563eb;  --low-bg:#eff6ff;  --low-bd:#bfdbfe;
+    --done-bg:#f9fafb; --done-text:#b0b0a8;
+    --green:#16a34a; --green-bg:#f0fdf4; --green-bd:#bbf7d0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;min-height:100dvh}
+
+  /* Header */
+  .header{
+    background:var(--surface);border-bottom:1px solid var(--border);
+    padding:11px 15px;display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:100;gap:8px;
+  }
+  .logo{font-size:.95rem;font-weight:700;letter-spacing:3px;flex-shrink:0}
+
+  .header-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+  .pill{
+    padding:4px 9px;border-radius:20px;font-size:.68rem;font-weight:600;
+    font-family:'DM Mono',monospace;border:1px solid var(--border);
+    background:var(--surface2);color:var(--muted);white-space:nowrap;
+  }
+  .pill.pending{color:var(--med);border-color:var(--med-bd);background:var(--med-bg)}
+  .pill.done{color:var(--green);border-color:var(--green-bd);background:var(--green-bg)}
+
+  /* Drive status */
+  .drive-badge{
+    display:flex;align-items:center;gap:5px;padding:5px 10px;
+    border-radius:20px;border:1px solid var(--border);background:var(--surface2);
+    font-size:.68rem;font-weight:600;font-family:'DM Mono',monospace;
+    cursor:pointer;transition:all .15s;white-space:nowrap;
+  }
+  .drive-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .drive-badge.synced  {color:var(--green);border-color:var(--green-bd);background:var(--green-bg)}
+  .drive-badge.syncing {color:var(--med);border-color:var(--med-bd);background:var(--med-bg)}
+  .drive-badge.error   {color:var(--high);border-color:var(--high-bd);background:var(--high-bg)}
+  .drive-badge.idle    {color:var(--muted)}
+  .drive-badge.synced  .drive-dot{background:var(--green)}
+  .drive-badge.syncing .drive-dot{background:var(--med);animation:pulse 1s infinite}
+  .drive-badge.error   .drive-dot{background:var(--high)}
+  .drive-badge.idle    .drive-dot{background:var(--muted)}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+
+  /* Tabs */
+  .tabs{display:none;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:54px;z-index:99}
+  .tab-btn{
+    flex:1;padding:11px 0;background:transparent;border:none;border-bottom:2px solid transparent;
+    font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s
+  }
+  .tab-btn.active{color:var(--text);border-bottom-color:var(--text)}
+
+  /* Layout */
+  .main{display:grid;grid-template-columns:310px 1fr;min-height:calc(100vh - 54px)}
+
+  /* Left panel */
+  .panel-left{
+    background:var(--surface);border-right:1px solid var(--border);
+    padding:20px 16px;display:flex;flex-direction:column;gap:15px;
+    position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto
+  }
+  .section-label{font-size:.65rem;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  label{font-size:.7rem;font-weight:600;color:var(--muted)}
+  input,textarea{
+    background:var(--surface2);border:1.5px solid var(--border);color:var(--text);
+    font-family:'DM Sans',sans-serif;font-size:.87rem;padding:9px 12px;
+    border-radius:9px;outline:none;transition:border-color .15s,box-shadow .15s;
+    resize:vertical;width:100%
+  }
+  input:focus,textarea:focus{border-color:var(--text);background:var(--surface);box-shadow:0 0 0 3px rgba(0,0,0,.06)}
+  textarea{min-height:64px}
+
+  .prio-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .prio-btn{
+    padding:8px 4px;border:1.5px solid var(--border);background:var(--surface2);
+    color:var(--muted);font-family:'DM Sans',sans-serif;font-size:.73rem;font-weight:600;
+    cursor:pointer;border-radius:8px;transition:all .15s;text-align:center
+  }
+  .prio-btn.active-HIGH  {border-color:var(--high);color:var(--high);background:var(--high-bg)}
+  .prio-btn.active-MEDIUM{border-color:var(--med);color:var(--med);background:var(--med-bg)}
+  .prio-btn.active-LOW   {border-color:var(--low);color:var(--low);background:var(--low-bg)}
+
+  .btn-add{
+    background:var(--text);color:#fff;border:none;padding:12px;border-radius:10px;
+    font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:700;
+    cursor:pointer;transition:opacity .15s;width:100%
+  }
+  .btn-add:hover{opacity:.8}
+  .btn-add:active{opacity:.5}
+
+  /* Drive config box */
+  .drive-box{
+    background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:14px;
+    display:flex;flex-direction:column;gap:10px
+  }
+  .drive-box-title{font-size:.7rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
+  .drive-status-text{font-size:.68rem;font-family:'DM Mono',monospace;color:var(--muted)}
+  .drive-status-text.ok{color:var(--green)}
+  .drive-status-text.err{color:var(--high)}
+  .drive-actions{display:flex;gap:6px}
+  .btn-drive{
+    flex:1;padding:8px;background:var(--surface);border:1.5px solid var(--border);
+    border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.73rem;font-weight:600;
+    cursor:pointer;transition:all .15s;color:var(--text);white-space:nowrap
+  }
+  .btn-drive:hover{border-color:var(--border2);background:#fff}
+  .btn-drive.primary{background:var(--text);color:#fff;border-color:var(--text)}
+  .btn-drive.primary:hover{opacity:.8}
+
+  /* Client ID input */
+  .client-id-row{display:flex;flex-direction:column;gap:5px}
+  .client-id-row input{font-family:'DM Mono',monospace;font-size:.7rem}
+
+  .legend{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);font-size:.69rem;color:var(--muted);line-height:2.1}
+  .legend strong{color:var(--text)}
+
+  /* Right panel */
+  .panel-right{display:flex;flex-direction:column}
+
+  .filter-bar{
+    padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:5px;
+    align-items:center;background:var(--surface);overflow-x:auto;scrollbar-width:none;
+    flex-shrink:0;position:sticky;top:54px;z-index:90
+  }
+  .filter-bar::-webkit-scrollbar{display:none}
+  .filter-btn{
+    padding:4px 11px;background:transparent;border:1.5px solid var(--border);
+    color:var(--muted);font-family:'DM Sans',sans-serif;font-size:.72rem;font-weight:600;
+    border-radius:20px;cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0
+  }
+  .filter-btn:hover{border-color:var(--border2);color:var(--text)}
+  .filter-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+
+  .tasks-area{padding:13px 16px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+
+  /* Task card */
+  .task-card{
+    background:var(--surface);border:1.5px solid var(--border);border-left:3px solid var(--border);
+    border-radius:12px;padding:12px 14px;
+    display:grid;grid-template-columns:1fr auto;gap:9px;align-items:start;
+    transition:box-shadow .15s;animation:cardIn .2s ease
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  .task-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.07)}
+  .task-card.priority-HIGH  {border-left-color:var(--high)}
+  .task-card.priority-MEDIUM{border-left-color:var(--med)}
+  .task-card.priority-LOW   {border-left-color:var(--low)}
+  .task-card.completed{background:var(--done-bg);border-left-color:var(--border)!important;opacity:.6}
+  .task-card.local-only{border-style:dashed}
+
+  .task-id{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted);margin-bottom:2px}
+  .task-title{font-size:.88rem;font-weight:600;line-height:1.4;margin-bottom:3px}
+  .task-card.completed .task-title{text-decoration:line-through;color:var(--done-text)}
+  .task-desc{font-size:.74rem;color:var(--muted);line-height:1.5;margin-bottom:6px}
+  .task-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+  .badge{font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px}
+  .badge-HIGH  {color:var(--high);background:var(--high-bg)}
+  .badge-MEDIUM{color:var(--med);background:var(--med-bg)}
+  .badge-LOW   {color:var(--low);background:var(--low-bg)}
+  .badge-DONE  {color:var(--green);background:var(--green-bg)}
+  .badge-local {color:var(--med);background:var(--med-bg);font-size:.56rem}
+
+  .task-time{font-size:.63rem;color:var(--muted);font-family:'DM Mono',monospace}
+  .task-actions{display:flex;gap:4px;flex-shrink:0}
+  .action-btn{
+    background:var(--surface2);border:1.5px solid var(--border);color:var(--muted);
+    width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;font-size:.83rem;transition:all .15s
+  }
+  .action-btn:hover     {border-color:var(--border2);color:var(--text);background:#fff}
+  .action-btn.done:hover{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+  .action-btn.del:hover {border-color:var(--high);color:var(--high);background:var(--high-bg)}
+
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px;color:var(--muted);gap:10px}
+  .empty-icon{font-size:2.2rem;opacity:.25}
+  .empty-text{font-size:.72rem;font-weight:700;letter-spacing:1.5px}
+
+  /* Log */
+  .log-panel{border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+  .log-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;cursor:pointer;user-select:none;transition:background .15s}
+  .log-toggle:hover{background:var(--surface2)}
+  .log-label{font-size:.68rem;font-weight:600;color:var(--muted);font-family:'DM Mono',monospace}
+  .log-arrow{color:var(--muted);font-size:.72rem;transition:transform .2s}
+  .log-toggle.open .log-arrow{transform:rotate(180deg)}
+  .log-body{display:none;flex-direction:column;padding:0 16px 13px;max-height:150px;overflow-y:auto}
+  .log-body.open{display:flex}
+  .log-line{font-size:.63rem;font-family:'DM Mono',monospace;color:var(--muted);line-height:1.9;border-bottom:1px solid var(--border)}
+  .log-line:last-child{color:var(--text);border:none}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{
+    background:var(--surface);border-radius:20px 20px 0 0;padding:16px 16px 34px;
+    width:100%;max-width:560px;display:flex;flex-direction:column;gap:13px;
+    animation:slideUp .22s ease;max-height:90vh;overflow-y:auto
+  }
+  @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto -4px}
+  .modal-title{font-size:.95rem;font-weight:700}
+  .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px}
+  .btn-save{background:var(--text);color:#fff;border:none;padding:12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer}
+  .btn-cancel{background:var(--surface2);color:var(--muted);border:1.5px solid var(--border);padding:12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer}
+
+  /* Toast */
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:var(--text);color:#fff;padding:9px 20px;border-radius:24px;
+    font-size:.77rem;font-weight:600;z-index:9000;opacity:0;transition:opacity .25s;
+    pointer-events:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2)
+  }
+
+  /* Mobile */
+  @media(max-width:700px){
+    .tabs{display:flex}
+    .main{grid-template-columns:1fr}
+    .panel-left{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border);display:none}
+    .panel-left.tab-active{display:flex}
+    .panel-right{display:none}
+    .panel-right.tab-active{display:flex}
+    .filter-bar,.panel-right .filter-bar{top:98px}
+    .pill{display:none}
+    .pill.pending,.pill.done{display:flex}
+    .tasks-area{padding:11px 12px}
+    .task-card{padding:11px 12px}
+    .action-btn{width:35px;height:35px;font-size:.95rem}
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">TASKMASTER</div>
+  <div class="header-right">
+    <div class="pill pending" id="pill-pending">0 pending</div>
+    <div class="pill done"    id="pill-done">0 done</div>
+    <div class="drive-badge idle" id="drive-badge" onclick="manualSync()" title="Bấm để sync Drive">
+      <div class="drive-dot"></div>
+      <span id="drive-text">DRIVE</span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn"        id="tab-add"  onclick="switchTab('add')">+ Thêm</button>
+  <button class="tab-btn active" id="tab-list" onclick="switchTab('list')">📋 Tasks</button>
+</div>
+
+<div class="main">
+  <!-- Left panel -->
+  <aside class="panel-left" id="panel-add">
+    <div class="section-label">New Task</div>
+
+    <div class="form-group">
+      <label>Tiêu đề *</label>
+      <input type="text" id="inp-title" placeholder="Cần làm gì?" />
+    </div>
+    <div class="form-group">
+      <label>Mô tả</label>
+      <textarea id="inp-desc" placeholder="Chi tiết (không bắt buộc)..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Ưu tiên</label>
+      <div class="prio-grid">
+        <button class="prio-btn"              data-p="HIGH"   onclick="selPrio('HIGH')">🔴 Cao</button>
+        <button class="prio-btn active-MEDIUM" data-p="MEDIUM" onclick="selPrio('MEDIUM')">🟡 TB</button>
+        <button class="prio-btn"              data-p="LOW"    onclick="selPrio('LOW')">🔵 Thấp</button>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addTask()">+ Thêm Task</button>
+
+    <!-- Google Drive config -->
+    <div class="drive-box">
+      <div class="drive-box-title">☁️ Google Drive Sync</div>
+
+      <div class="client-id-row">
+        <label>Google Client ID</label>
+        <input type="text" id="inp-client-id" placeholder="xxxx.apps.googleusercontent.com" />
+      </div>
+
+      <div class="drive-status-text" id="drive-status-text">Chưa đăng nhập</div>
+
+      <div class="drive-actions">
+        <button class="btn-drive" onclick="saveClientId()">Lưu</button>
+        <button class="btn-drive" id="btn-login" onclick="driveLogin()">Đăng nhập</button>
+        <button class="btn-drive primary" onclick="manualSync()">⟳ Sync</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      ☁️ <strong>Drive:</strong> tự sync mỗi 5 phút<br>
+      📴 <strong>Offline:</strong> lưu local, sync khi có mạng<br>
+      🏠 <strong>Laptop:</strong> cron xử lý task mỗi giờ<br>
+      📨 <strong>Telegram:</strong> nhắc nhở theo lịch
+    </div>
+  </aside>
+
+  <!-- Right panel -->
+  <div class="panel-right tab-active" id="panel-list">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all',this)">Tất cả</button>
+      <button class="filter-btn"        onclick="setFilter('pending',this)">Đang chờ</button>
+      <button class="filter-btn"        onclick="setFilter('completed',this)">Xong</button>
+      <button class="filter-btn"        onclick="setFilter('local',this)">📴 Local</button>
+      <button class="filter-btn"        onclick="setFilter('HIGH',this)">🔴 Cao</button>
+      <button class="filter-btn"        onclick="setFilter('MEDIUM',this)">🟡 TB</button>
+      <button class="filter-btn"        onclick="setFilter('LOW',this)">🔵 Thấp</button>
+    </div>
+
+    <div class="tasks-area" id="tasks-area"></div>
+
+    <div class="log-panel">
+      <div class="log-toggle" id="log-toggle" onclick="toggleLog()">
+        <div class="log-label">📄 Activity Log</div>
+        <div class="log-arrow">▾</div>
+      </div>
+      <div class="log-body" id="log-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Chỉnh sửa</div>
+    <input type="hidden" id="edit-id" />
+    <div class="form-group"><label>Tiêu đề</label><input type="text" id="edit-title" /></div>
+    <div class="form-group"><label>Mô tả</label><textarea id="edit-desc"></textarea></div>
+    <div class="form-group">
+      <label>Ưu tiên</label>
+      <div class="prio-grid">
+        <button class="prio-btn" data-ep="HIGH"   onclick="selEditPrio('HIGH')">🔴 Cao</button>
+        <button class="prio-btn" data-ep="MEDIUM" onclick="selEditPrio('MEDIUM')">🟡 TB</button>
+        <button class="prio-btn" data-ep="LOW"    onclick="selEditPrio('LOW')">🔵 Thấp</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="document.getElementById('modal').classList.remove('open')">Hủy</button>
+      <button class="btn-save"   onclick="saveEdit()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Google API -->
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://apis.google.com/js/api.js" async></script>
+
+<script>
+// ─── Constants ────────────────────────────────────────────────────────────────
+const STORE_KEY     = 'tm_tasks';
+const LOG_KEY       = 'tm_log';
+const CLIENT_KEY    = 'tm_client_id';
+const TOKEN_KEY     = 'tm_drive_token';
+const LAST_SYNC_KEY = 'tm_last_sync';
+const DRIVE_FILE    = 'taskmaster_tasks.json';
+const SCOPES        = 'https://www.googleapis.com/auth/drive.file';
+const PO            = {HIGH:0,MEDIUM:1,LOW:2};
+const AUTO_SYNC_MS  = 5 * 60 * 1000; // 5 minutes
+
+let tasks        = [];
+let curFilter    = 'all';
+let selPriority  = 'MEDIUM';
+let editPriority = 'MEDIUM';
+let driveToken   = null;
+let driveFileId  = null;
+let syncTimer    = null;
+let tokenClient  = null;
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+function init() {
+  loadLocal();
+  renderTasks(); updateStats();
+
+  const clientId = localStorage.getItem(CLIENT_KEY) || '';
+  if (clientId) document.getElementById('inp-client-id').value = clientId;
+
+  driveToken = localStorage.getItem(TOKEN_KEY);
+  if (driveToken && clientId) {
+    updateDriveStatus('synced', 'DRIVE ✓');
+    document.getElementById('drive-status-text').textContent = 'Đã đăng nhập';
+    document.getElementById('drive-status-text').className = 'drive-status-text ok';
+    initGapiAndSync();
+  }
+  registerSW();
+}
+
+// ─── PWA Service Worker ───────────────────────────────────────────────────────
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW registered'))
+      .catch(e => console.log('SW error:', e));
+  }
+}
+
+// ─── Local storage ─────────────────────────────────────────────────────────────
+function loadLocal() {
+  try { tasks = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch { tasks = []; }
+}
+function saveLocal() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(tasks));
+}
+function logLocal(msg) {
+  const log  = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+  log.push(`${new Date().toLocaleString('vi-VN')} ${msg}`);
+  if (log.length > 100) log.splice(0, log.length - 100);
+  localStorage.setItem(LOG_KEY, JSON.stringify(log));
+}
+
+// ─── Google Drive ─────────────────────────────────────────────────────────────
+function saveClientId() {
+  const id = document.getElementById('inp-client-id').value.trim();
+  if (!id) { toast('Nhập Client ID trước!'); return; }
+  localStorage.setItem(CLIENT_KEY, id);
+  toast('Đã lưu Client ID ✓');
+}
+
+function driveLogin() {
+  const clientId = localStorage.getItem(CLIENT_KEY);
+  if (!clientId) { toast('Lưu Client ID trước!'); return; }
+
+  if (!window.google) {
+    toast('Đang tải Google API...'); 
+    setTimeout(driveLogin, 1500); return;
+  }
+
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: SCOPES,
+    callback: (resp) => {
+      if (resp.error) {
+        updateDriveStatus('error', 'LỖI');
+        document.getElementById('drive-status-text').textContent = 'Đăng nhập thất bại: ' + resp.error;
+        document.getElementById('drive-status-text').className = 'drive-status-text err';
+        return;
+      }
+      driveToken = resp.access_token;
+      localStorage.setItem(TOKEN_KEY, driveToken);
+      updateDriveStatus('synced', 'DRIVE ✓');
+      document.getElementById('drive-status-text').textContent = 'Đã đăng nhập Google ✓';
+      document.getElementById('drive-status-text').className = 'drive-status-text ok';
+      toast('Đăng nhập thành công! Đang sync...');
+      initGapiAndSync();
+    }
+  });
+  tokenClient.requestAccessToken();
+}
+
+function initGapiAndSync() {
+  if (!window.gapi) {
+    setTimeout(initGapiAndSync, 1000); return;
+  }
+  gapi.load('client', async () => {
+    await gapi.client.init({});
+    gapi.client.setToken({access_token: driveToken});
+    await pullFromDrive();
+    startAutoSync();
+  });
+}
+
+async function findDriveFile() {
+  try {
+    const res = await gapi.client.request({
+      path: 'https://www.googleapis.com/drive/v3/files',
+      params: { q: `name='${DRIVE_FILE}' and trashed=false`, fields: 'files(id,name,modifiedTime)' }
+    });
+    const files = res.result.files || [];
+    return files.length ? files[0].id : null;
+  } catch(e) {
+    if (e.status === 401) { driveToken = null; localStorage.removeItem(TOKEN_KEY); }
+    return null;
+  }
+}
+
+async function pullFromDrive() {
+  if (!driveToken) return;
+  updateDriveStatus('syncing', 'SYNCING...');
+  try {
+    driveFileId = driveFileId || await findDriveFile();
+    if (!driveFileId) {
+      // No file on Drive yet — push local
+      await pushToDrive();
+      return;
+    }
+    const res    = await gapi.client.request({
+      path: `https://www.googleapis.com/drive/v3/files/${driveFileId}`,
+      params: { alt: 'media' }
+    });
+    const remote = typeof res.result === 'string' ? JSON.parse(res.result) : res.result;
+    tasks = mergeTasks(tasks, Array.isArray(remote) ? remote : []);
+    saveLocal();
+    renderTasks(); updateStats();
+    localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+    updateDriveStatus('synced', 'SYNCED ✓');
+    logLocal('☁️ Pulled from Drive');
+  } catch(e) {
+    updateDriveStatus('error', 'ERROR');
+    logLocal('❌ Drive pull error: ' + e.message);
+  }
+}
+
+async function pushToDrive() {
+  if (!driveToken) return false;
+  updateDriveStatus('syncing', 'PUSHING...');
+  try {
+    const content = JSON.stringify(tasks, null, 2);
+    const blob    = new Blob([content], {type:'application/json'});
+
+    driveFileId = driveFileId || await findDriveFile();
+
+    if (driveFileId) {
+      // Update existing
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify({name: DRIVE_FILE})], {type:'application/json'}));
+      form.append('file', blob);
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${driveToken}` },
+        body: form
+      });
+    } else {
+      // Create new
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify({name: DRIVE_FILE, mimeType:'application/json'})], {type:'application/json'}));
+      form.append('file', blob);
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${driveToken}` },
+        body: form
+      });
+      const data = await res.json();
+      driveFileId = data.id;
+    }
+    localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+    updateDriveStatus('synced', 'SYNCED ✓');
+    logLocal(`☁️ Pushed ${tasks.length} tasks to Drive`);
+    return true;
+  } catch(e) {
+    updateDriveStatus('error', 'ERROR');
+    logLocal('❌ Drive push error: ' + e.message);
+    return false;
+  }
+}
+
+function mergeTasks(local, remote) {
+  const map = {};
+  [...local, ...remote].forEach(t => {
+    if (!map[t.id]) { map[t.id] = t; return; }
+    const ex = map[t.id];
+    // completed wins over pending
+    if (t.status === 'completed' && ex.status === 'pending') map[t.id] = t;
+  });
+  return Object.values(map);
+}
+
+async function manualSync() {
+  if (!driveToken) { toast('Đăng nhập Drive trước!'); return; }
+  await pullFromDrive();
+  await pushToDrive();
+  toast('Sync Drive xong ✓');
+}
+
+function startAutoSync() {
+  clearInterval(syncTimer);
+  syncTimer = setInterval(async () => {
+    if (driveToken) {
+      await pullFromDrive();
+      await pushToDrive();
+    }
+  }, AUTO_SYNC_MS);
+}
+
+function updateDriveStatus(cls, text) {
+  const badge = document.getElementById('drive-badge');
+  badge.className = `drive-badge ${cls}`;
+  document.getElementById('drive-text').textContent = text;
+}
+
+// ─── CRUD ─────────────────────────────────────────────────────────────────────
+function genId() { return Math.random().toString(36).slice(2,10); }
+
+async function addTask() {
+  const title = document.getElementById('inp-title').value.trim();
+  if (!title) { toast('Nhập tiêu đề trước!'); return; }
+  const task = {
+    id: genId(), title,
+    description:  document.getElementById('inp-desc').value.trim(),
+    priority:     selPriority,
+    status:       'pending',
+    created_at:   new Date().toISOString(),
+    completed_at: null,
+    source:       'mobile',
+    _local:       true
+  };
+  tasks.unshift(task);
+  saveLocal();
+  document.getElementById('inp-title').value = '';
+  document.getElementById('inp-desc').value  = '';
+  renderTasks(); updateStats();
+  switchTab('list');
+  logLocal(`➕ Added [${task.priority}] "${task.title}"`);
+  toast('Task đã thêm ✓');
+  if (driveToken) { delete task._local; saveLocal(); await pushToDrive(); }
+}
+
+async function deleteTask(id) {
+  if (!confirm('Xóa task này?')) return;
+  tasks = tasks.filter(t => t.id !== id);
+  saveLocal(); renderTasks(); updateStats();
+  toast('Đã xóa');
+  if (driveToken) await pushToDrive();
+}
+
+async function markDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.status = 'completed'; t.completed_at = new Date().toISOString();
+  saveLocal(); renderTasks(); updateStats();
+  toast('Hoàn thành ✓');
+  logLocal(`✅ Completed "${t.title}"`);
+  if (driveToken) await pushToDrive();
+}
+
+async function reopen(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.status = 'pending'; t.completed_at = null;
+  saveLocal(); renderTasks(); updateStats();
+  toast('Đã mở lại');
+  if (driveToken) await pushToDrive();
+}
+
+function openEdit(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  document.getElementById('edit-id').value    = t.id;
+  document.getElementById('edit-title').value = t.title;
+  document.getElementById('edit-desc').value  = t.description || '';
+  editPriority = t.priority;
+  selEditPrio(t.priority);
+  document.getElementById('modal').classList.add('open');
+}
+
+async function saveEdit() {
+  const id    = document.getElementById('edit-id').value;
+  const title = document.getElementById('edit-title').value.trim();
+  if (!title) { toast('Nhập tiêu đề!'); return; }
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.title = title; t.description = document.getElementById('edit-desc').value.trim(); t.priority = editPriority;
+  saveLocal();
+  document.getElementById('modal').classList.remove('open');
+  renderTasks(); updateStats();
+  toast('Đã cập nhật ✓');
+  if (driveToken) await pushToDrive();
+}
+
+// ─── Render ────────────────────────────────────────────────────────────────────
+function getFiltered() {
+  return tasks
+    .filter(t => {
+      if (curFilter === 'all')     return true;
+      if (curFilter === 'local')   return !!t._local;
+      if (curFilter === 'pending' || curFilter === 'completed') return t.status === curFilter;
+      return t.priority === curFilter;
+    })
+    .sort((a,b) => {
+      if (a.status !== b.status) return a.status==='pending'?-1:1;
+      return (PO[a.priority]||9)-(PO[b.priority]||9) || a.created_at.localeCompare(b.created_at);
+    });
+}
+
+function renderTasks() {
+  const area = document.getElementById('tasks-area');
+  const list = getFiltered();
+  if (!list.length) {
+    area.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">KHÔNG CÓ TASK</div></div>`;
+    return;
+  }
+  const ic = {HIGH:'🔴',MEDIUM:'🟡',LOW:'🔵'};
+  const lb = {HIGH:'Cao',MEDIUM:'TB',LOW:'Thấp'};
+  area.innerHTML = list.map(t => {
+    const done = t.status==='completed';
+    const time = new Date(done?t.completed_at:t.created_at)
+      .toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+    return `
+    <div class="task-card priority-${t.priority}${done?' completed':''}${t._local?' local-only':''}">
+      <div>
+        <div class="task-id">#${t.id}</div>
+        <div class="task-title">${esc(t.title)}</div>
+        ${t.description?`<div class="task-desc">${esc(t.description)}</div>`:''}
+        <div class="task-meta">
+          <span class="badge badge-${done?'DONE':t.priority}">${done?'✓ Xong':`${ic[t.priority]} ${lb[t.priority]}`}</span>
+          ${t._local?'<span class="badge badge-local">📴 LOCAL</span>':''}
+          <span class="task-time">${time}</span>
+        </div>
+      </div>
+      <div class="task-actions">
+        ${!done
+          ?`<button class="action-btn done" onclick="markDone('${t.id}')">✓</button>`
+          :`<button class="action-btn"      onclick="reopen('${t.id}')">↺</button>`}
+        <button class="action-btn"     onclick="openEdit('${t.id}')">✎</button>
+        <button class="action-btn del" onclick="deleteTask('${t.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('pill-pending').textContent = `${tasks.filter(t=>t.status==='pending').length} pending`;
+  document.getElementById('pill-done').textContent    = `${tasks.filter(t=>t.status==='completed').length} done`;
+}
+
+// ─── UI helpers ────────────────────────────────────────────────────────────────
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function selPrio(p) {
+  selPriority = p;
+  document.querySelectorAll('.prio-btn[data-p]').forEach(b=>b.className='prio-btn'+(b.dataset.p===p?` active-${p}`:''));
+}
+function selEditPrio(p) {
+  editPriority = p;
+  document.querySelectorAll('.prio-btn[data-ep]').forEach(b=>b.className='prio-btn'+(b.dataset.ep===p?` active-${p}`:''));
+}
+function setFilter(f,btn) {
+  curFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderTasks();
+}
+function switchTab(tab) {
+  ['add','list'].forEach(k=>{
+    document.getElementById(`panel-${k}`).classList.toggle('tab-active',k===tab);
+    document.getElementById(`tab-${k}`).classList.toggle('active',k===tab);
+  });
+}
+function toggleLog() {
+  const tog=document.getElementById('log-toggle'), body=document.getElementById('log-body');
+  tog.classList.toggle('open'); body.classList.toggle('open');
+  if (body.classList.contains('open')) {
+    const log = JSON.parse(localStorage.getItem(LOG_KEY)||'[]');
+    body.innerHTML = log.length
+      ? log.slice(-40).reverse().map(l=>`<div class="log-line">${esc(l)}</div>`).join('')
+      : '<div class="log-line">Chưa có log.</div>';
+  }
+}
+function closeModal(e){if(e.target.id==='modal')document.getElementById('modal').classList.remove('open')}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.opacity='1';
+  setTimeout(()=>el.style.opacity='0',2400);
+}
+
+init();
+</script>
+</body>
+</html>
